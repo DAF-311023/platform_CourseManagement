@@ -43,7 +43,7 @@ TABELAS = [
     """ CREATE TABLE IF NOT EXISTS cursos (
             id_curso      INTEGER PRIMARY KEY,
             nome          TEXT NOT NULL,
-            descricao     TEXT,
+            descricao     TEXT NOT NULL,
             carga_horaria INTEGER NOT NULL,
             id_professor  INTEGER REFERENCES professores(id_usuario) ON DELETE RESTRICT
         ); """,
@@ -63,7 +63,6 @@ TABELAS = [
             id_aluno       INTEGER NOT NULL REFERENCES alunos(id_usuario) ON DELETE RESTRICT,
             id_curso       INTEGER NOT NULL REFERENCES cursos(id_curso)   ON DELETE RESTRICT,
             data_matricula TEXT NOT NULL DEFAULT CURRENT_DATE,
-            UNIQUE (id_aluno, id_curso)
         ); """,
 
     """ CREATE TABLE IF NOT EXISTS notas (
@@ -73,7 +72,6 @@ TABELAS = [
             avaliacao    TEXT NOT NULL,  -- ex.: 'Prova 1', 'Trabalho final'
             peso         INTEGER NOT NULL CHECK (peso > 0),
             valor        REAL NOT NULL,
-            UNIQUE (id_matricula, avaliacao)
         ); """,
 ]
 
@@ -164,9 +162,56 @@ def cadastrar_professor(id_usuario, area_atuacao):
     except Exception:
         return False
     finally:
-        conn.close() 
+        conn.close()
 
-#def cadastrar_curso():
+def cadastrar_curso(nome, descricao, carga_horaria, id_professor):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO cursos (nome, descricao, carga_horaria, id_professor) VALUES (?,?,?,?)", (nome, descricao, carga_horaria, id_professor))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def cadastrar_horario_curso(id_curso, dia_semana, hora_inicio, hora_fim):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO horario_curso (id_curso, dia_semana, hora_inicio, hora_fim) VALUES (?,?,?,?)", (id_curso, dia_semana, hora_inicio, hora_fim))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def cadastrar_matricula(id_aluno, id_curso, data_matricula):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO matriculas (id_aluno, id_curso, data_matricula) VALUES (?,?,?,?)", (id_aluno, id_curso, data_matricula))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def cadastrar_nota(id_matricula, avaliacao, peso, valor):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO notas (id_matricula, avaliacao, peso, valor) VALUES (?,?,?,?)", (id_matricula, avaliacao, peso, valor))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
 
 if __name__ == "__main__": #teste de criação
     if criar_tabelas():
