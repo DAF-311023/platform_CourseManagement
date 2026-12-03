@@ -67,10 +67,9 @@ TABELAS = [
 
     """ CREATE TABLE IF NOT EXISTS notas (
             id_nota      INTEGER PRIMARY KEY,
-            id_matricula INTEGER NOT NULL
-                         REFERENCES matriculas(id_matricula) ON DELETE CASCADE,
-            avaliacao    TEXT NOT NULL,  -- ex.: 'Prova 1', 'Trabalho final'
-            peso         INTEGER NOT NULL CHECK (peso > 0),
+            id_matricula INTEGER NOT NULL REFERENCES matriculas(id_matricula) ON DELETE CASCADE,
+            avaliacao    TEXT NOT NULL,
+            peso         INTEGER NOT NULL,
             valor        REAL NOT NULL,
             UNIQUE (id_matricula, avaliacao)
         ); """,
