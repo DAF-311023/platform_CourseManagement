@@ -19,8 +19,9 @@ TABELAS = [
             id_usuario      INTEGER PRIMARY KEY,
             nome            TEXT NOT NULL,
             email           TEXT NOT NULL UNIQUE,
-            senha_hash      TEXT NOT NULL,
+            senha           TEXT NOT NULL,
             perfil          TEXT NOT NULL,
+            ativo           INTEGER DEFAULT 1 CHECK (ativo IN (0,1)),
             cpf             TEXT UNIQUE,
             telefone        TEXT UNIQUE,
             data_nascimento TEXT,
@@ -30,13 +31,13 @@ TABELAS = [
     """ CREATE TABLE IF NOT EXISTS alunos (
             id_usuario         INTEGER PRIMARY KEY
                                REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
-            registro_academico TEXT NOT NULL UNIQUE
+            registro_academico TEXT UNIQUE
         ); """,
 
     """ CREATE TABLE IF NOT EXISTS professores (
             id_usuario   INTEGER PRIMARY KEY
                          REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
-            area_atuacao TEXT
+            area_atuacao TEXT NOT NULL
         ); """,
 
     """ CREATE TABLE IF NOT EXISTS cursos (
@@ -99,9 +100,77 @@ def criar_tabelas():
         if conn:
             conn.close()
 
+def criar_administrador_inicial():
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("INSERT OR IGNORE INTO usuarios (nome, email, senha, perfil) VALUES ('Admin', 'admin@admin.com', 'Admin', 'Administrador')")
+        conn.commit()
+    except Error as e:
+        print(e)
+    finally:
+        if(conn):
+            conn.close()
+
+def autenticar_usuario(email,senha):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id_usuario, nome, email, perfil FROM usuarios WHERE email = ? and senha=?", (email,senha))
+    dados = cursor.fetchone()
+    conn.close()
+    return dados
+
+def cadastrar_usuario(nome, email, senha, perfil, cpf, telefone, data_nascimento):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO usuarios (nome, email, senha, perfil, cpf, telefone, data_nascimento) VALUES (?,?,?,?,?,?,?)", (nome, email, senha, perfil, cpf, telefone, data_nascimento))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()   
+
+def cadastrar_aluno(id_aluno, registro_academico=None):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("SELECT perfil from usuarios where id_usuario = ?", (id_aluno,))
+        check = cursor.fetchone()
+        if(check[0] != "Aluno" or check is None):
+            return False
+        else:
+            cursor.execute("INSERT INTO alunos (id_usuario, registro_academico) SELECT id_usuario, ? from usuarios where id_usuario = ?", (registro_academico, id_aluno))
+            conn.commit()
+            return True
+    except Exception:
+        return False
+    finally:
+        conn.close()   
+
+def cadastrar_professor(id_usuario, area_atuacao):
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+        cursor.execute("SELECT perfil from usuarios where id_usuario = ?", (id_usuario,))
+        check = cursor.fetchone()
+        if(check[0] != "Professor" or check is None):
+            return False
+        else:
+            cursor.execute("INSERT INTO professores (id_usuario, area_atuacao) SELECT id_usuario, ? from usuarios where id_usuario = ?", (area_atuacao, id_usuario))
+            conn.commit()
+            return True
+    except Exception:
+        return False
+    finally:
+        conn.close() 
+
+#def cadastrar_curso():
 
 if __name__ == "__main__": #teste de criação
     if criar_tabelas():
         print("Banco criado com sucesso.")
     else:
         print("Banco já existia; tabelas verificadas.")
+    criar_administrador_inicial()
