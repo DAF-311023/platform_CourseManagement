@@ -31,7 +31,6 @@ TABELAS = [
     """ CREATE TABLE IF NOT EXISTS alunos (
             id_usuario         INTEGER PRIMARY KEY
                                REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
-            registro_academico TEXT UNIQUE
         ); """,
 
     """ CREATE TABLE IF NOT EXISTS professores (
@@ -62,6 +61,7 @@ TABELAS = [
             id_matricula   INTEGER PRIMARY KEY,
             id_aluno       INTEGER NOT NULL REFERENCES alunos(id_usuario) ON DELETE RESTRICT,
             id_curso       INTEGER NOT NULL REFERENCES cursos(id_curso)   ON DELETE RESTRICT,
+            situacao_acad  TEXT NOT NULL DEFAULT 'cursando' CHECK (situacao_acad in ('cursando','aprovado','reprovado')),
             data_matricula TEXT NOT NULL DEFAULT CURRENT_DATE,
         ); """,
 
@@ -71,7 +71,7 @@ TABELAS = [
                          REFERENCES matriculas(id_matricula) ON DELETE CASCADE,
             avaliacao    TEXT NOT NULL,  -- ex.: 'Prova 1', 'Trabalho final'
             peso         INTEGER NOT NULL CHECK (peso > 0),
-            valor        REAL NOT NULL,
+            valor        REAL NOT NULL
         ); """,
 ]
 
@@ -212,6 +212,109 @@ def cadastrar_nota(id_matricula, avaliacao, peso, valor):
     finally:
         conn.close()
 
+def consultar_notas(id_matricula):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM notas WHERE id_matricula = ?", (id_matricula))
+    notas = cursor.fetchall()
+    conn.close()
+    return notas
+
+def consultar_media_ponderada(id_matricula):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT valor, peso FROM notas where id_matricula = ?", (id_matricula,))
+    notas = cursor.fetchall()
+
+    if not notas:
+        conn.close()
+        return None
+
+    soma_ponderada = sum(valor * peso for valor, peso in notas)
+    soma_pesos = sum(peso for valor, peso in notas)
+
+    media = soma_ponderada / soma_pesos
+
+    conn.close()
+    return media
+
+def consultar_situacao_academica(id_aluno):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT m.situacao_acad,
+                      c.nome
+                      FROM matriculas m
+                      INNER JOIN cursos c
+                        ON m.id_curso = c.id_curso  
+                      WHERE m.id_aluno = ?""", (id_aluno,))
+    situacao = cursor.fetchall()
+
+    if not situacao:
+        conn.close()
+        return None
+
+    conn.close()
+    return situacao
+
+def consultar_informacoes_cursos(id_aluno):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT m.data_matricula,
+                      c.nome,
+                      c.descricao,
+                      c.carga_horaria,
+                      u.nome AS professor,
+                      h.dia_semana,
+                      h.hora_inicio,
+                      h.hora_fim,
+                      a.nome AS aluno
+                      FROM matriculas m
+                      INNER JOIN cursos c
+                          ON m.id_curso = c.id_curso
+                      INNER JOIN horarios_cursos h
+                          ON m.id_curso = h.id_curso
+                      INNER JOIN usuarios u
+                          ON c.id_professor = u.id_usuario
+                      INNER JOIN matriculas m2
+                          ON c.id_curso = m2.id_curso
+                      INNER JOIN usuarios a
+                          ON m2.id_aluno = a.id_usuario
+                      WHERE m.id_aluno = ?""", (id_aluno,))
+    informacoes = cursor.fetchall()
+
+    if not informacoes:
+        conn.close()
+        return None
+
+    conn.close()
+    return informacoes
+
+def consultar_informacoes_professores(id_aluno):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT DISTINCT
+                      u.nome AS professor,
+                      c2.nome AS curso,
+                      c2.descricao,
+                      c2.carga_horaria
+                      FROM matriculas m
+                      INNER JOIN cursos c
+                          ON m.id_curso = c.id_curso
+                      INNER JOIN usuarios u
+                          ON c.id_professor = u.id_usuario
+                      INNER JOIN cursos c2
+                          ON c.id_professor = c2.id_professor
+                      WHERE m.id_aluno = ?""", (id_aluno,))
+    informacoes = cursor.fetchall()
+
+    if not informacoes:
+        conn.close()
+        return None
+
+    conn.close()
+    return informacoes
+
+ 
 
 if __name__ == "__main__": #teste de criação
     if criar_tabelas():
