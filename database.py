@@ -30,7 +30,7 @@ TABELAS = [
 
     """ CREATE TABLE IF NOT EXISTS alunos (
             id_usuario         INTEGER PRIMARY KEY
-                               REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+                               REFERENCES usuarios(id_usuario) ON DELETE CASCADE
         ); """,
 
     """ CREATE TABLE IF NOT EXISTS professores (
@@ -62,7 +62,7 @@ TABELAS = [
             id_aluno       INTEGER NOT NULL REFERENCES alunos(id_usuario) ON DELETE RESTRICT,
             id_curso       INTEGER NOT NULL REFERENCES cursos(id_curso)   ON DELETE RESTRICT,
             situacao_acad  TEXT NOT NULL DEFAULT 'cursando' CHECK (situacao_acad in ('cursando','aprovado','reprovado')),
-            data_matricula TEXT NOT NULL DEFAULT CURRENT_DATE,
+            data_matricula TEXT NOT NULL DEFAULT CURRENT_DATE
         ); """,
 
     """ CREATE TABLE IF NOT EXISTS notas (
