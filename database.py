@@ -174,7 +174,7 @@ def cadastrar_usuario(nome, email, senha, perfil, cpf, telefone, data_nascimento
     finally:
         conn.close()   
 
-def cadastrar_aluno(id_aluno, registro_academico=None):
+def cadastrar_aluno(id_aluno): # como foi mencionado que iriam remover o registro_acadêmico do diagrama fiz as mudanças nessa aba | alterações ma linha 134 e 143
     try:
         conn = conectar()
         cursor = conn.cursor()
@@ -183,7 +183,7 @@ def cadastrar_aluno(id_aluno, registro_academico=None):
         if(check[0] != "Aluno" or check is None):
             return False
         else:
-            cursor.execute("INSERT INTO alunos (id_usuario, registro_academico) SELECT id_usuario, ? from usuarios where id_usuario = ?", (registro_academico, id_aluno))
+            cursor.execute("INSERT INTO alunos (id_usuario) SELECT id_usuario, ? from usuarios where id_usuario = ?", (id_aluno))
             conn.commit()
             return True
     except Exception:
